@@ -304,13 +304,37 @@ if fr_lojas and os.path.exists("balddoria/fr_sel.json"):
         fr_ads.append(dict(id=e["id"], m=e["m"], d=e["d"], n=e.get("n", 1), fmt=e["fmt"], th=e["th"], vid=e.get("vid", ""), car=e.get("car") or [],
                            dest=dest(e.get("url")), url=e.get("url", ""), dom=e.get("dom", ""), body=e.get("body", ""), fr=1, an={}))
     print("lojas tipo Frased:", sum(1 for s in fr_lojas if cnt[s]), "lojas com criativo |", len(fr_ads), "criativos |", sum(1 for s in fr_lojas if cnt[s] >= 10), "lojas com 10")
-pool = sorted(ads + est_ads + bd_ads + lb_ads + fr_ads, key=lambda a: (-escala(a["d"], a["n"]), a["id"]))
+# ---- rodada 29/09: mais camiseta estampada no universo Ermos/Balddoria, ligada há 10+ dias (só no swipe)
+nv_lojas = {m["slug"]: m for m in json.load(open("balddoria/lojas2909.json"))} if os.path.exists("balddoria/lojas2909.json") else {}  # todas as lojas varridas na rodada
+nv_ads = []
+if nv_lojas and os.path.exists("balddoria/sel2909.json"):
+    ja_sw = {a["id"] for a in ads + est_ads + bd_ads + lb_ads + fr_ads}
+    hs = collections.defaultdict(list)
+    for a in ads + est_ads + bd_ads + lb_ads + fr_ads:
+        if a["m"] in nv_lojas and a.get("th"):
+            h = ahash_th(a["th"])
+            if h is not None: hs[a["m"]].append(h)
+    for e in sorted([e for f in ("balddoria/sel2909.json", "balddoria/sel2909b.json", "balddoria/sel2909c.json") if os.path.exists(f) for e in json.load(open(f))], key=lambda e: -e["score"]):
+        p = f"analise/out_e3/{e['id']}.json"
+        if e["id"] in EXC or e["id"] in ja_sw or not os.path.exists(p) or not e.get("th") or not os.path.exists("site/" + e["th"]): continue
+        try: x = json.load(open(p))
+        except Exception: continue
+        if x.get("estampada") is not True or x.get("publico") == "feminino": continue
+        h = ahash_th(e["th"])
+        if h is not None and any(bin(h ^ o).count("1") <= 6 for o in hs[e["m"]]): continue
+        if h is not None: hs[e["m"]].append(h)
+        ja_sw.add(e["id"])
+        nv_ads.append(dict(id=e["id"], m=e["m"], d=e["d"], n=e.get("n", 1), fmt=e["fmt"], th=e["th"], vid=e.get("vid", ""), car=e.get("car") or [],
+                           dest=dest(e.get("url")), url=e.get("url", ""), dom=e.get("dom", ""), body=e.get("body", ""), nv=1, pais=nv_lojas[e["m"]].get("pais", "BR"),
+                           an={k: x.get(k) for k in ("formato", "gancho", "texto", "cena", "peca", "oferta", "porque", "replicar", "estampa") if x.get(k)}))
+    print("novas estampadas 29/09:", len(nv_ads), "criativos de", len({a["m"] for a in nv_ads}), "lojas | 10–29 dias:", sum(1 for a in nv_ads if a["d"] < 30))
+pool = sorted(ads + est_ads + bd_ads + lb_ads + fr_ads + nv_ads, key=lambda a: (-escala(a["d"], a["n"]), a["id"]))
 ordem = []
 while pool:
     rec = [o["m"] for o in ordem[-2:]]
     k = next((i for i, a in enumerate(pool[:15]) if a["m"] not in rec), 0)
     ordem.append(pool.pop(k))
-reg_sw = lambda a: ("br" if a.get("dom", "").endswith(".br") else "mu") if a.get("fr") else ("mu" if a.get("pais") == "ALL" else "br") if (a.get("bd") or a.get("lb")) else ("br" if a.get("dom", "").endswith(".br") else "mu") if a.get("est") else ("br" if regiao(lojas[a["m"]]["grupo"]) == "br" else "mu")
+reg_sw = lambda a: ("br" if a.get("dom", "").endswith(".br") else "mu") if a.get("fr") else ("mu" if a.get("pais") == "ALL" else "br") if (a.get("bd") or a.get("lb") or a.get("nv")) else ("br" if a.get("dom", "").endswith(".br") else "mu") if a.get("est") else ("br" if regiao(lojas[a["m"]]["grupo"]) == "br" else "mu")
 def nota_b(i):  # nota de parecido com a Balddoria (analise/out_b), também pros criativos que já estavam no swipe
     p = f"analise/out_b/{i}.json"
     if not os.path.exists(p): return None
@@ -322,10 +346,12 @@ def an_sw(a):
     x = nota_b(a["id"])
     if x and x.get("motivo"): d["motivo"] = x["motivo"]
     return d
-itens = [dict(id=a["id"], m=a["m"], r=reg_sw(a), e=1 if a.get("est") else 0, bd=1 if (a.get("bd") or nota_b(a["id"])) else 0, lb=1 if (a.get("lb") or a["m"] in lb_lojas) else 0, fr=1 if a.get("fr") else 0, d=a["d"], n=a["n"], f=a["fmt"], th=a["th"], v=a["vid"],
+itens = [dict(id=a["id"], m=a["m"], r=reg_sw(a), e=1 if a.get("est") else 0, bd=1 if (a.get("bd") or nota_b(a["id"])) else 0, lb=1 if (a.get("lb") or a["m"] in lb_lojas) else 0, fr=1 if a.get("fr") else 0, nv=1 if a.get("nv") else 0, d=a["d"], n=a["n"], f=a["fmt"], th=a["th"], v=a["vid"],
               c=a["car"], dest=a["dest"], url=a["url"], b=(a["body"] or "").strip()[:500], an=an_sw(a)) for a in ordem]
 print("filtro Estilo Balddoria no swipe:", sum(1 for x in itens if x["bd"]), "criativos (", sum(1 for x in itens if x["bd"] and not any(a["id"] == x["id"] for a in bd_ads)), "já estavam no swipe )")
 lj = {s: dict(n=l["nome"], u=l.get("url", "")) for s, l in list(lojas.items()) + list(est_lojas.items())}
+for s, l in nv_lojas.items():
+    if s not in lj: lj[s] = dict(n=l["nome"], u="")
 for s, l in fr_lojas.items():
     if s not in lj: lj[s] = dict(n=l["nome"], u="https://" + l.get("dom", "") if l.get("dom") else "")
 for s, l in lb_lojas.items():
@@ -336,4 +362,14 @@ os.makedirs("site/swipe", exist_ok=True)
 blob = json.dumps(dict(items=itens, lojas=lj), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 open("site/swipe/index.html", "w").write(open("template_swipe.html").read().replace("/*DATA*/", "const D=" + blob + ";"))
 json.dump([a["id"] for a in itens], open("site/swipe/ids.json", "w"))
+# ---- página dos escolhidos (swipe/votos.html): os mesmos criativos do swipe, num arquivo que a página lê junto com os votos
+DLV = {"Página do produto": "produto", "Coleção ou categoria": "coleção", "Home": "home", "Página de oferta ou kit": "página de oferta", "Instagram ou WhatsApp": "Instagram/WhatsApp"}
+CATS_V = [("n", "nv", "Novas estampadas"), ("f", "fr", "Tipo Frased"), ("l", "lb", "Lojas tipo Balddoria"), ("b", "bd", "Estilo Balddoria"), ("e", "e", "Estampadas")]
+def it_votos(x):
+    an = x.get("an") or {}
+    return dict(id=x["id"], m=x["m"], t=x["r"], cats=[k for k, f, _ in CATS_V if x.get(f)], d=x["d"], n=x["n"], f=x["f"],
+                th=("../" + x["th"]) if x.get("th") else "", v=("../" + x["v"]) if x.get("v") else "", hl=an.get("gancho", ""), b=x.get("b", ""),
+                dest=DLV.get(x.get("dest"), x.get("dest") or ""), url=x.get("url", ""), rep=an.get("replicar", ""))
+json.dump(dict(items=[it_votos(x) for x in itens], lojas=lj, cats=[dict(k=k, n=n) for k, _, n in CATS_V], tipos=[dict(k="br", n="Brasil"), dict(k="mu", n="Mundo")]),
+          open("site/swipe/itens.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print("swipe", len(itens), "criativos (", sum(1 for a in itens if a["r"] == "br"), "BR ) |", sum(1 for a in itens if a["v"]), "vídeos |", os.path.getsize("site/swipe/index.html") // 1024, "kb")

@@ -27,3 +27,7 @@ votos.jsonl
 log_*.txt
 __pycache__/
 .DS_Store
+
+# chave do dono e convites de creators (fotos e dados pessoais): ficam só no Mac
+.dono_chave
+creators-convite*/

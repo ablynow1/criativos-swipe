@@ -1,5 +1,6 @@
 import re, datetime, unicodedata
-HOJE = datetime.date(2026, 9, 26)
+import os
+HOJE = datetime.date.fromisoformat(os.environ.get("HOJE", "2026-09-26"))  # data da pesquisa; rodadas novas passam HOJE=AAAA-MM-DD
 MESES = {"jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6, "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12}
 def data_pt(s):
     m = re.search(r"(\d{1,2}) de (\w{3})\w* de (\d{4})", s or "")

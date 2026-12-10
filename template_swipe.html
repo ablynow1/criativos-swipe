@@ -36,6 +36,8 @@ a{color:var(--link);text-decoration:none}
 .back svg{width:20px;height:20px}
 .meus{min-width:92px;height:34px;border:0;border-radius:99px;background:var(--surface);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
 .meus svg{width:16px;height:16px;color:var(--yes)}
+a.meus{color:var(--text);text-decoration:none;padding:0 14px;white-space:nowrap}
+.meus .lbl{font-weight:600}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 16px 8px;max-width:720px;width:100%;margin:0 auto}
 .chipsw{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chipsw::-webkit-scrollbar{display:none}
@@ -142,7 +144,7 @@ a{color:var(--link);text-decoration:none}
   <header class="top">
     <a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Criativos</a>
     <h1>Swipe</h1>
-    <button class="meus" id="bMeus" aria-label="Ver os que eu quero e os que não quero"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.9 0 6 3.9 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="nQ">0</span></button>
+    <a class="meus" id="bMeus" href="votos.html" aria-label="Ver a página dos criativos que eu escolhi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.9 4.5c2.1 0 3.6 1.1 5.1 2.9 1.5-1.8 3-2.9 5.1-2.9 3.9 0 6 3.9 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="nQ">0</span><span class="lbl">Escolhidos</span></a>
   </header>
   <div class="bar">
     <div id="chips" class="chipsw"></div>
@@ -200,7 +202,7 @@ const B="../", API="voto.php", KEY="malta-swipe-v1";
 const I=D.items, L=D.lojas, byId=Object.fromEntries(I.map(x=>[x.id,x]));
 const FMT={video:"Vídeo",imagem:"Imagem",carrossel:"Carrossel"};
 const DLAB={"Página do produto":"produto","Coleção ou categoria":"coleção","Home":"home","Página de oferta ou kit":"página de oferta","Instagram ou WhatsApp":"Instagram ou WhatsApp"};
-const REG={br:"Brasil",mu:"Mundo",e:"Estampadas",b:"Estilo Balddoria",l:"Lojas tipo Balddoria",f:"Tipo Frased"};
+const REG={br:"Brasil",mu:"Mundo",e:"Estampadas",b:"Estilo Balddoria",l:"Lojas tipo Balddoria",f:"Tipo Frased",n:"Novas estampadas"};
 const ICON={
   mute:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M22 9l-6 6M16 9l6 6"/></svg>',
   snd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
@@ -259,7 +261,7 @@ function vote(id,v,hist=true){
 /* baralho */
 const deck=$("#deck");
 let Q=[],cur=null,nxt=null,lastDy=0;
-const noFiltro=x=>!S.f||(S.f==="e"?x.e===1:S.f==="b"?x.bd===1:S.f==="l"?x.lb===1:S.f==="f"?x.fr===1:x.r===S.f);
+const noFiltro=x=>!S.f||(S.f==="e"?x.e===1:S.f==="b"?x.bd===1:S.f==="l"?x.lb===1:S.f==="f"?x.fr===1:S.f==="n"?x.nv===1:x.r===S.f);
 function montaFila(){Q=I.filter(x=>noFiltro(x)&&!vOf(x.id)).map(x=>x.id)}
 function contar(){
   const tot=I.filter(noFiltro).length, feitos=I.filter(x=>noFiltro(x)&&vOf(x.id)).length;
@@ -269,7 +271,7 @@ function contar(){
   $("#bUndo").disabled=!S.hist.some(id=>vOf(id));
 }
 function chips(){
-  $("#chips").innerHTML=[["","Todos"],["br","Brasil"],["mu","Mundo"],...(I.some(x=>x.fr)?[["f","Tipo Frased"]]:[]),...(I.some(x=>x.lb)?[["l","Lojas tipo Balddoria"]]:[]),...(I.some(x=>x.bd)?[["b","Estilo Balddoria"]]:[]),...(I.some(x=>x.e)?[["e","Estampadas"]]:[])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${S.f===k}">${n}</button>`).join("");
+  $("#chips").innerHTML=[["","Todos"],["br","Brasil"],["mu","Mundo"],...(I.some(x=>x.nv)?[["n","Novas estampadas"]]:[]),...(I.some(x=>x.fr)?[["f","Tipo Frased"]]:[]),...(I.some(x=>x.lb)?[["l","Lojas tipo Balddoria"]]:[]),...(I.some(x=>x.bd)?[["b","Estilo Balddoria"]]:[]),...(I.some(x=>x.e)?[["e","Estampadas"]]:[])].map(([k,n])=>`<button class="chip" data-f="${k}" aria-pressed="${S.f===k}">${n}</button>`).join("");
 }
 $("#chips").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(!b)return;S.f=b.dataset.f;save();chips();montaFila();render()});
 
@@ -283,7 +285,7 @@ function carta(x){
   ${!x.v&&imgs.length>1?`<div class="dots">${imgs.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}
   ${x.v?`<button class="snd" aria-label="Ligar ou desligar o som">${S.mute?ICON.mute:ICON.snd}</button>`:""}
   <div class="stamp yes">Quero</div><div class="stamp no">Não</div><div class="flash"></div>
-  <div class="info"><div><b>${esc(l.n)}</b><span class="pl">${REG[x.r]}</span>${x.e?`<span class="pl">Estampada</span>`:""}${x.bd?`<span class="pl">Estilo Balddoria</span>`:x.lb?`<span class="pl">Loja tipo Balddoria</span>`:x.fr?`<span class="pl">Tipo Frased</span>`:""}</div>
+  <div class="info"><div><b>${esc(l.n)}</b><span class="pl">${REG[x.r]}</span>${x.e?`<span class="pl">Estampada</span>`:""}${x.bd?`<span class="pl">Estilo Balddoria</span>`:x.lb?`<span class="pl">Loja tipo Balddoria</span>`:x.fr?`<span class="pl">Tipo Frased</span>`:x.nv?`<span class="pl">Nova</span>`:""}</div>
     <div class="m">${x.d} dias no ar${x.n>1?` · ${x.n} variações`:""} · ${esc(an.formato||FMT[x.f]||x.f)}</div>
     ${h?`<div class="h">${aspas?"“"+esc(h)+"”":esc(h)}</div>`:""}
     <div class="mais">${ICON.up}Detalhes e como replicar</div></div>`;
@@ -407,7 +409,7 @@ $("#bNo").addEventListener("click",()=>decide(-1));
 $("#bYes").addEventListener("click",()=>decide(1));
 $("#bUndo").addEventListener("click",desfaz);
 $("#bInfo").addEventListener("click",()=>{if(cur)abreFicha(cur.id,"deck")});
-$("#fimL").addEventListener("click",()=>abreLista(1));
+$("#fimL").addEventListener("click",()=>{location.href="votos.html"});
 $("#fimF").addEventListener("click",()=>{S.f="";save();chips();montaFila();render()});
 $("#bCoach").addEventListener("click",()=>{S.coach=true;save();$("#coach").hidden=true});
 
@@ -456,7 +458,7 @@ function listar(){
   $("#g").innerHTML=ids.length?ids.map(x=>`<button class="gi" data-id="${x.id}"><img src="${B+x.th}" alt="" loading="lazy">${x.v?`<span class="pv">${ICON.play}</span>`:""}<span class="gl"><b>${esc((L[x.m]||{n:x.m}).n)}</b><i>${x.d} dias · ${REG[x.r]}</i></span></button>`).join("")
     :`<div class="vazio">${aba===1?"Nenhum criativo marcado como “quero” ainda.":"Nenhum criativo descartado ainda."}</div>`;
 }
-$("#bMeus").addEventListener("click",()=>abreLista(1));
+/* o ♥ do topo é link pra votos.html (página dos escolhidos) */
 $("#lstV").addEventListener("click",fechaLista);
 $("#seg").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;aba=+b.dataset.t;listar()});
 $("#g").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)abreFicha(b.dataset.id,"lista")});

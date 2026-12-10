@@ -1,10 +1,15 @@
 """Lê os votos do swipe no servidor e separa as escolhas do Vitor.
 uso: python3 escolhas.py  -> imprime o resumo e grava escolhas.json (quero / nao, com loja, dias, formato, gancho e links)"""
-import json, re, subprocess
+import json, re, subprocess, sys
 import os
 BASE = os.environ.get("SWIPE_BASE", "https://SEU-SITE.com/criativos/")  # onde o site/ foi publicado
 URL = BASE + "swipe/voto.php?estado=1"
-votos = json.loads(subprocess.run(["curl", "-s", "--max-time", "30", URL], capture_output=True, text=True).stdout)["votos"]  # urllib leva 406 do mod_security
+import time
+for tent in range(4):  # urllib leva 406 do mod_security; o curl às vezes volta vazio: tenta de novo
+    out = subprocess.run(["curl", "-s", "--max-time", "30", "-A", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", URL]  # sem UA de navegador completo o ModSecurity devolve 406, capture_output=True, text=True).stdout
+    try: votos = json.loads(out)["votos"]; break
+    except Exception: time.sleep(3)
+else: sys.exit("não consegui ler os votos do servidor")
 h = open("site/swipe/index.html").read()
 D = json.loads(re.search(r"const D=(\{.*?\});\n", h, re.S).group(1).replace("<\\/", "</"))
 by = {x["id"]: x for x in D["items"]}
